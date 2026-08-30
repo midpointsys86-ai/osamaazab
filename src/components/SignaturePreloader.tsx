@@ -1,32 +1,56 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CLOUDINARY_IMAGES } from '../lib/cloudinary';
+import { useCMS } from '../context/CMSContext';
 
 interface SignaturePreloaderProps {
   onFinished?: () => void;
 }
 
 export const SignaturePreloader: React.FC<SignaturePreloaderProps> = ({ onFinished }) => {
-  const [progress, setProgress] = useState(10);
+  const { data, isDataLoaded } = useCMS();
+  const [progress, setProgress] = useState(12);
   const [statusText, setStatusText] = useState('LOADING OFFICIAL ASSETS');
   const [isAssetsLoaded, setIsAssetsLoaded] = useState(false);
   const [shouldRender, setShouldRender] = useState(true);
 
-  // 1. Real Asset & Font Preloader Engine
+  // Collect all critical image URLs from active CMS data
+  const criticalImages = useMemo(() => {
+    const list: string[] = [
+      data.profile?.heroImage || CLOUDINARY_IMAGES.osamaCutout,
+      data.aboutCutoutImage || CLOUDINARY_IMAGES.osamaTransparent,
+      data.youtubeCover || CLOUDINARY_IMAGES.unifiedGoalPoster,
+      CLOUDINARY_IMAGES.stadiumDarkLuxury,
+      CLOUDINARY_IMAGES.osamaRunningGreen,
+      CLOUDINARY_IMAGES.osamaExecutive,
+    ];
+
+    if (data.players && Array.isArray(data.players)) {
+      data.players.forEach((p) => {
+        if (p.imageUrl) list.push(p.imageUrl);
+      });
+    }
+
+    if (data.gallery && Array.isArray(data.gallery)) {
+      data.gallery.forEach((g) => {
+        if (g.imageUrl) list.push(g.imageUrl);
+      });
+    }
+
+    if (data.transfers && Array.isArray(data.transfers)) {
+      data.transfers.forEach((t) => {
+        if (t.playerImage) list.push(t.playerImage);
+      });
+    }
+
+    return Array.from(new Set(list.filter(Boolean)));
+  }, [data]);
+
+  // 1. Preload and GPU-decode all current assets
   useEffect(() => {
     let mounted = true;
 
     const preloadAllAssets = async () => {
-      const criticalImages = [
-        CLOUDINARY_IMAGES.osamaCutout,
-        CLOUDINARY_IMAGES.stadiumDarkLuxury,
-        CLOUDINARY_IMAGES.unifiedGoalPoster,
-        CLOUDINARY_IMAGES.osamaHeroAsset,
-        CLOUDINARY_IMAGES.osamaRunningGreen,
-        CLOUDINARY_IMAGES.osamaExecutive,
-      ];
-
-      // Preload & GPU-decode critical images in parallel
       const imagePromises = criticalImages.map((src) => {
         return new Promise<void>((resolve) => {
           const img = new Image();
@@ -37,7 +61,7 @@ export const SignaturePreloader: React.FC<SignaturePreloaderProps> = ({ onFinish
                 await img.decode();
               }
             } catch (e) {
-              // Ignore decode errors
+              // Ignore decode issues
             }
             resolve();
           };
@@ -46,7 +70,8 @@ export const SignaturePreloader: React.FC<SignaturePreloaderProps> = ({ onFinish
       });
 
       // Preload custom web fonts
-      const fontsPromise = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+      const fontsPromise =
+        document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
 
       // Window load check
       const windowLoadPromise = new Promise<void>((resolve) => {
@@ -69,32 +94,33 @@ export const SignaturePreloader: React.FC<SignaturePreloaderProps> = ({ onFinish
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [criticalImages]);
 
   // 2. Calibrated, Smooth Luxury Progress Animation
   useEffect(() => {
     const startTime = Date.now();
-    const minDuration = 2600; // 2.6s for signature brand experience & full caching
+    const minDuration = 2400; // 2.4s calibrated for premium feel and complete caching
 
     const interval = setInterval(() => {
       const elapsed = Date.now() - startTime;
-      const timeProgress = Math.min(Math.round((elapsed / minDuration) * 100), 95);
+      const timeProgress = Math.min(Math.round((elapsed / minDuration) * 100), 92);
+      const isFullyReady = isAssetsLoaded && isDataLoaded;
 
-      if (!isAssetsLoaded) {
-        setProgress((prev) => Math.max(prev, Math.min(timeProgress, 85)));
+      if (!isFullyReady) {
+        setProgress((prev) => Math.max(prev, Math.min(timeProgress, 88)));
       } else {
         setProgress((prev) => {
           if (prev >= 100) {
             clearInterval(interval);
             return 100;
           }
-          return Math.min(prev + 4, 100);
+          return Math.min(prev + 5, 100);
         });
       }
-    }, 50);
+    }, 45);
 
     return () => clearInterval(interval);
-  }, [isAssetsLoaded]);
+  }, [isAssetsLoaded, isDataLoaded]);
 
   // 3. Dynamic Status Indicator text based on progress
   useEffect(() => {

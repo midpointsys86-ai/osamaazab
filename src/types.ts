@@ -132,5 +132,6 @@ export interface SiteData {
     line3: string;
   };
   contact: ContactInfo;
+  updatedAt?: string;
 }
 

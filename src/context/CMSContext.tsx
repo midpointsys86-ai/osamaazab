@@ -29,6 +29,7 @@ interface CMSContextType {
   data: SiteData;
   isAdminOpen: boolean;
   setIsAdminOpen: (open: boolean) => void;
+  isDataLoaded: boolean;
   // Firebase Auth & Cloud Sync state
   currentUser: User | null;
   isFirebaseConnected: boolean;
@@ -112,6 +113,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(false);
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [isDataLoaded, setIsDataLoaded] = useState<boolean>(false);
 
   // Sync to Cloud Firestore & Server Storage helper
   const syncToFirestore = useCallback(
@@ -194,7 +196,12 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
       })
-      .catch((err) => console.warn('Server API fetch notice:', err));
+      .catch((err) => console.warn('Server API fetch notice:', err))
+      .finally(() => {
+        if (isMounted) {
+          setIsDataLoaded(true);
+        }
+      });
 
     return () => {
       isMounted = false;
@@ -541,6 +548,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         data,
         isAdminOpen,
         setIsAdminOpen,
+        isDataLoaded,
         currentUser,
         isFirebaseConnected,
         isCloudSyncing,

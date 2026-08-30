@@ -26,31 +26,45 @@ export const AthleteCutoutLayer: React.FC = () => {
   );
 
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none">
+    <div
+      className="absolute inset-0 pointer-events-none overflow-hidden z-0 select-none"
+      style={{ transform: 'translate3d(0,0,0)' }}
+    >
       {/* Dynamic Player Silhouette directly inside the background with high clarity */}
       <motion.div
         style={{
           y: athleteY,
           scale: athleteScale,
           opacity: athleteOpacity,
+          willChange: 'transform, opacity',
         }}
-        className="absolute right-[-5%] sm:right-[1%] md:right-[4%] lg:right-[8%] xl:right-[12%] top-[6vh] sm:top-[8vh] lg:top-[6vh] w-[320px] sm:w-[480px] md:w-[560px] lg:w-[680px] xl:w-[760px] max-h-[92vh] aspect-[9/16] pointer-events-none transition-all"
+        className="absolute right-[-5%] sm:right-[1%] md:right-[4%] lg:right-[8%] xl:right-[12%] top-[6vh] sm:top-[8vh] lg:top-[6vh] w-[320px] sm:w-[480px] md:w-[560px] lg:w-[680px] xl:w-[760px] max-h-[92vh] aspect-[9/16] pointer-events-none"
       >
         {/* Soft emerald & gold backlight glow emanating from behind Osama */}
-        <div className="absolute inset-0 -top-10 bg-radial from-[#10b981]/30 via-[#d4af37]/20 to-transparent blur-[80px] scale-95 pointer-events-none" />
+        <div
+          className="absolute inset-0 -top-10 rounded-full opacity-70 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, rgba(16,185,129,0.25) 0%, rgba(212,175,55,0.15) 50%, transparent 70%)',
+            filter: 'blur(50px)',
+            transform: 'translate3d(0,0,0)',
+          }}
+        />
 
         {/* The Clean High-Clarity Transparent Athlete Cutout */}
         <img
           ref={imgRef}
           src={rawImageSrc}
           alt="Osama Azab - Football Legend & Agent"
+          loading="eager"
+          decoding="async"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-contain filter contrast-[1.12] brightness-110 drop-shadow-[0_15px_50px_rgba(0,0,0,0.85)] pointer-events-none"
+          className="w-full h-full object-contain filter contrast-[1.12] brightness-110 drop-shadow-[0_15px_40px_rgba(0,0,0,0.85)] pointer-events-none"
           style={{
             maskImage:
               'linear-gradient(to bottom, black 0%, black 85%, rgba(0,0,0,0.6) 94%, transparent 100%)',
             WebkitMaskImage:
               'linear-gradient(to bottom, black 0%, black 85%, rgba(0,0,0,0.6) 94%, transparent 100%)',
+            transform: 'translate3d(0,0,0)',
           }}
         />
 

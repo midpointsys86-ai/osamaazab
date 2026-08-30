@@ -26,5 +26,45 @@ service cloud.firestore {
     match /site_settings/{configId} {
       allow read, write: if isValidId(configId);
     }
+
+    // Athlete & Agent Profile
+    match /profile/{profileId} {
+      allow read, write: if isValidId(profileId);
+    }
+
+    // Represented Players Roster
+    match /players/{playerId} {
+      allow read, write: if isValidId(playerId);
+    }
+
+    // Iconic Goals & Highlights
+    match /goals/{goalId} {
+      allow read, write: if isValidId(goalId);
+    }
+
+    // Negotiated Transfers
+    match /transfers/{transferId} {
+      allow read, write: if isValidId(transferId);
+    }
+
+    // Career Clubs
+    match /clubs/{clubId} {
+      allow read, write: if isValidId(clubId);
+    }
+
+    // Photo & Media Gallery
+    match /gallery/{itemId} {
+      allow read, write: if isValidId(itemId);
+    }
+
+    // Agency Services
+    match /services/{serviceId} {
+      allow read, write: if isValidId(serviceId);
+    }
+
+    // Inquiries and Contact Messages
+    match /messages/{messageId} {
+      allow read, write: if isValidId(messageId);
+    }
   }
 }

@@ -61,6 +61,38 @@
     "/site_settings/{configId}": {
       "schema": "SiteConfig",
       "description": "Global portfolio and CMS content settings document"
+    },
+    "/profile/{profileId}": {
+      "schema": "Profile",
+      "description": "Osama Azab personal and career dossier profile"
+    },
+    "/players/{playerId}": {
+      "schema": "Player",
+      "description": "Represented football players managed by the agency"
+    },
+    "/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "Iconic career goals with video highlights and posters"
+    },
+    "/transfers/{transferId}": {
+      "schema": "Transfer",
+      "description": "High-profile club transfers negotiated"
+    },
+    "/clubs/{clubId}": {
+      "schema": "Club",
+      "description": "Career football clubs played for"
+    },
+    "/gallery/{itemId}": {
+      "schema": "GalleryItem",
+      "description": "Media, match and executive photo gallery"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Football representation and agency advisory services"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Direct contact inquiries received via website"
     }
   }
 }

@@ -8,22 +8,21 @@ export const BackgroundAtmosphere: React.FC = () => {
   const { data } = useCMS();
   const { scrollYProgress } = useScroll();
 
-  // Smooth springs for fluid, premium motion
+  // Optimized lightweight spring
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 70,
-    damping: 25,
+    stiffness: 60,
+    damping: 24,
     restDelta: 0.001,
   });
 
-  // Stadium spotlight dynamic shift
-  const spotlightX = useTransform(smoothProgress, [0, 0.5, 1], ['10%', '60%', '20%']);
-  const spotlightY = useTransform(smoothProgress, [0, 0.5, 1], ['5%', '40%', '80%']);
-
   // Floating tactical grid lines
-  const gridY = useTransform(smoothProgress, [0, 1], [0, -200]);
+  const gridY = useTransform(smoothProgress, [0, 1], [0, -150]);
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
+    <div
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none"
+      style={{ transform: 'translate3d(0,0,0)', contain: 'paint' }}
+    >
       {/* 1. Deep Stadium Background Layer with Volumetric Night Atmosphere */}
       <div className="absolute inset-0 bg-[#040608]">
         {/* Stadium Photo Backdrop with deep contrast blend from Cloudinary */}
@@ -36,20 +35,29 @@ export const BackgroundAtmosphere: React.FC = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-[#040608]/85 via-[#06090d]/80 to-[#040608]" />
       </div>
 
-      {/* 2. Dynamic Stadium Floodlights & Ambient Glow that track scroll */}
-      <motion.div
+      {/* 2. Optimized Ambient Radial Stadium Glows (Hardware Accelerated) */}
+      <div
+        className="absolute top-[10%] left-[15%] w-[650px] h-[650px] rounded-full opacity-60 pointer-events-none"
         style={{
-          left: spotlightX,
-          top: spotlightY,
+          background: 'radial-gradient(circle, rgba(16,185,129,0.12) 0%, rgba(212,175,55,0.08) 45%, transparent 70%)',
+          filter: 'blur(60px)',
+          transform: 'translate3d(0,0,0)',
         }}
-        className="absolute w-[600px] sm:w-[900px] h-[600px] sm:h-[900px] -translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#10b981]/15 via-[#d4af37]/10 to-transparent rounded-full blur-[140px]"
+      />
+      <div
+        className="absolute bottom-[20%] right-[-5%] w-[550px] h-[550px] rounded-full opacity-50 pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle, rgba(16,185,129,0.1) 0%, transparent 65%)',
+          filter: 'blur(60px)',
+          transform: 'translate3d(0,0,0)',
+        }}
       />
 
-      <div className="absolute top-[15%] -left-[10%] w-[500px] h-[500px] bg-[#d4af37]/5 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[20%] right-[-5%] w-[600px] h-[600px] bg-[#10b981]/8 rounded-full blur-[160px]" />
-
       {/* 3. Tactical Pitch Geometry & Grid (Moves subtly with scroll) */}
-      <motion.div style={{ y: gridY }} className="absolute inset-0 opacity-25">
+      <motion.div
+        style={{ y: gridY }}
+        className="absolute inset-0 opacity-25 will-change-transform"
+      >
         <div className="absolute inset-0 stadium-grid" />
         <svg
           className="absolute inset-0 w-full h-[200vh] opacity-15"

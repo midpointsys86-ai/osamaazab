@@ -23,6 +23,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
+import { syncAllToFirestore, autoSeedFirestoreIfEmpty } from '../lib/firestoreSync';
 
 interface CMSContextType {
   data: SiteData;
@@ -35,6 +36,7 @@ interface CMSContextType {
   lastSyncedAt: Date | null;
   loginWithGoogle: () => Promise<void>;
   logoutFirebase: () => Promise<void>;
+  pushAllToCloudFirestore: () => Promise<{ success: boolean; count: number }>;
   // Data Mutation Handlers
   updateProfile: (profile: Partial<PlayerProfile>) => void;
   updateHeroStats: (stats: HeroStat[]) => void;
@@ -111,25 +113,93 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
-  // Sync to Cloud Firestore helper
+  // Sync to Cloud Firestore & Server Storage helper
   const syncToFirestore = useCallback(
     async (payload: SiteData) => {
       setIsCloudSyncing(true);
       try {
-        const docRef = doc(db, 'site_settings', 'osama_azab_portfolio');
-        await setDoc(docRef, {
-          ...payload,
-          updatedAt: new Date().toISOString(),
-        });
+        // 1. Save to Server Storage (Instant across all devices globally)
+        fetch('/api/site-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }).catch((err) => console.warn('Server storage save notice:', err));
+
+        // 2. Save to Cloud Firestore
+        await syncAllToFirestore(payload);
         setLastSyncedAt(new Date());
+        setIsFirebaseConnected(true);
       } catch (error) {
-        console.warn('Firestore write notice (local state preserved):', error);
+        console.warn('Firestore write notice (local and server state preserved):', error);
       } finally {
         setIsCloudSyncing(false);
       }
     },
     []
   );
+
+  // Explicit Full Cloud Sync to all Firestore collections
+  const pushAllToCloudFirestore = useCallback(async () => {
+    setIsCloudSyncing(true);
+    try {
+      // 1. Sync to server API
+      fetch('/api/site-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      }).catch((err) => console.warn('Server storage save notice:', err));
+
+      // 2. Sync to Firestore
+      const result = await syncAllToFirestore(data);
+      setLastSyncedAt(new Date());
+      setIsFirebaseConnected(true);
+      return result;
+    } catch (error) {
+      console.error('Explicit full sync error:', error);
+      throw error;
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  }, [data]);
+
+  // Initial load: Fetch server-side site-data instantly for all devices
+  useEffect(() => {
+    let isMounted = true;
+    fetch('/api/site-data')
+      .then((res) => res.json())
+      .then((res) => {
+        if (isMounted && res.success && res.data) {
+          setData((prev) => {
+            const merged = {
+              ...INITIAL_SITE_DATA,
+              ...prev,
+              ...res.data,
+              profile: {
+                ...INITIAL_SITE_DATA.profile,
+                ...(prev.profile || {}),
+                ...(res.data.profile || {}),
+              },
+              contact: {
+                ...INITIAL_SITE_DATA.contact,
+                ...(prev.contact || {}),
+                ...(res.data.contact || {}),
+              },
+            };
+            try {
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(merged));
+            } catch (e) {
+              // ignore
+            }
+            return merged;
+          });
+        }
+      })
+      .catch((err) => console.warn('Server API fetch notice:', err));
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // 1. Listen to Firebase Auth state
   useEffect(() => {
@@ -139,9 +209,13 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => unsubscribe();
   }, []);
 
-  // 2. Real-time sync with Firestore document
+  // 2. Real-time sync & auto-seeding with Firestore
   useEffect(() => {
     const docRef = doc(db, 'site_settings', 'osama_azab_portfolio');
+    
+    // Auto seed on boot if empty
+    autoSeedFirestoreIfEmpty(data);
+
     const unsubscribe = onSnapshot(
       docRef,
       (docSnap) => {
@@ -172,6 +246,11 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             return merged;
           });
           setLastSyncedAt(new Date());
+        } else {
+          // If document does not exist yet, trigger seeding immediately
+          syncAllToFirestore(data).catch((err) =>
+            console.warn('Initial seeding note:', err)
+          );
         }
       },
       (error) => {

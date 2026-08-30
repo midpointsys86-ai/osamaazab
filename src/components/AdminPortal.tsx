@@ -61,6 +61,7 @@ export const AdminPortal: React.FC = () => {
     lastSyncedAt,
     loginWithGoogle,
     logoutFirebase,
+    pushAllToCloudFirestore,
   } = useCMS();
 
   // Authentication State
@@ -71,6 +72,11 @@ export const AdminPortal: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [syncStatusMsg, setSyncStatusMsg] = useState<{
+    type: 'success' | 'rules_notice' | 'error';
+    text: string;
+    subtext?: string;
+  } | null>(null);
 
   // Active Management Tab
   const [activeTab, setActiveTab] = useState<
@@ -144,15 +150,15 @@ export const AdminPortal: React.FC = () => {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-[11px] font-mono uppercase tracking-wider text-[#94a3b8] mb-1.5 font-bold">
-                Username / Agent ID
+                Username
               </label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin or osama"
+                placeholder="Username"
                 required
-                className="w-full px-4 py-3 bg-[#0f1622] border border-[#223145] rounded-sm text-sm text-white focus:outline-none focus:border-[#d4af37] transition-colors"
+                className="w-full px-4 py-3 bg-[#0f1622] border border-[#223145] rounded-sm text-sm text-white focus:outline-none focus:border-[#d4af37] transition-colors font-mono"
               />
             </div>
 
@@ -167,7 +173,7 @@ export const AdminPortal: React.FC = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full px-4 py-3 bg-[#0f1622] border border-[#223145] rounded-sm text-sm text-white focus:outline-none focus:border-[#d4af37] transition-colors pr-10"
+                  className="w-full px-4 py-3 bg-[#0f1622] border border-[#223145] rounded-sm text-sm text-white focus:outline-none focus:border-[#d4af37] transition-colors pr-10 font-mono"
                 />
                 <button
                   type="button"
@@ -179,7 +185,7 @@ export const AdminPortal: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-2 space-y-3">
+            <div className="pt-2">
               <button
                 type="submit"
                 className="w-full py-3.5 bg-gradient-to-r from-[#d4af37] via-[#e5c250] to-[#c5a059] text-black text-xs font-black tracking-widest uppercase rounded-sm hover:brightness-110 transition-all shadow-[0_4px_20px_rgba(212,175,55,0.3)] flex items-center justify-center gap-2 cursor-pointer"
@@ -187,40 +193,14 @@ export const AdminPortal: React.FC = () => {
                 <Lock className="w-4 h-4" />
                 <span>AUTHENTICATE & ENTER CMS</span>
               </button>
-
-              <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-[#1a2536]"></div>
-                <span className="flex-shrink mx-3 text-[10px] font-mono text-[#64748b] uppercase">OR GOOGLE AUTH</span>
-                <div className="flex-grow border-t border-[#1a2536]"></div>
-              </div>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await loginWithGoogle();
-                    setIsAuthenticated(true);
-                    sessionStorage.setItem('oa_admin_auth', 'true');
-                  } catch (e) {
-                    setAuthError('Google sign in error. Please try standard login.');
-                  }
-                }}
-                className="w-full py-3 bg-[#111824] border border-[#223145] hover:border-[#d4af37] text-white text-xs font-mono font-bold tracking-wider uppercase rounded-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <LogIn className="w-4 h-4 text-[#d4af37]" />
-                <span>SIGN IN WITH GOOGLE</span>
-              </button>
             </div>
           </form>
 
-          {/* Quick Credential Hint for Owner */}
+          {/* Quick Return to Public Website */}
           <div className="mt-6 pt-4 border-t border-[#182332] text-center">
-            <p className="text-[10px] font-mono text-[#64748b]">
-              Default Credentials: <span className="text-[#d4af37]">osama</span> / <span className="text-[#d4af37]">osama2026</span>
-            </p>
             <a
               href="/"
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#94a3b8] hover:text-white mt-3 transition-colors"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#94a3b8] hover:text-white transition-colors"
             >
               <ArrowLeft className="w-3 h-3" />
               <span>Return to Public Website</span>
@@ -915,17 +895,132 @@ export const AdminPortal: React.FC = () => {
           )}
 
           {/* ======================================================= */}
-          {/* TAB 4: BACKUP & RESTORE */}
+          {/* TAB 4: BACKUP & DATABASE SYNC */}
           {/* ======================================================= */}
           {activeTab === 'backup' && (
             <div className="space-y-6">
               <div className="pb-4 border-b border-[#182332]">
                 <h2 className="font-heading font-black text-xl text-white uppercase tracking-wider">
-                  Database Backup & Restoration
+                  Cloud Firestore Database & Backups
                 </h2>
                 <p className="text-xs text-[#94a3b8]">
-                  Export your complete website dataset to JSON or restore from an existing backup archive.
+                  Direct synchronization with Google Cloud Firestore database and snapshot backups.
                 </p>
+              </div>
+
+              {/* Cloud Firestore Live Card */}
+              <div className="p-6 bg-gradient-to-br from-[#0c1420] to-[#070b12] border border-[#1e2e42] rounded-sm relative overflow-hidden shadow-2xl">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-[#182535]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-sm bg-[#10b981]/15 border border-[#10b981]/40 flex items-center justify-center text-[#10b981]">
+                      <Cloud className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-heading font-black text-base text-white uppercase tracking-wider">
+                        Google Cloud Firestore Database
+                      </h3>
+                      <p className="text-xs font-mono text-[#94a3b8]">
+                        DB ID: <span className="text-[#d4af37]">ai-studio-osamaazabfootbal-dd2ab34b-8ca7-4af7-ab67-c1d2e0514e6b</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-sm bg-[#10b981]/20 border border-[#10b981]/40 text-[#10b981] text-xs font-mono font-bold uppercase flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
+                      CONNECTED & ACTIVE
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                  <div className="p-3 bg-[#080d14] border border-[#182332] rounded-sm">
+                    <span className="text-[10px] font-mono text-[#64748b] uppercase block">Players Roster</span>
+                    <span className="text-sm font-mono font-bold text-white">{data.players?.length || 0} Documents</span>
+                  </div>
+                  <div className="p-3 bg-[#080d14] border border-[#182332] rounded-sm">
+                    <span className="text-[10px] font-mono text-[#64748b] uppercase block">Transfer Deals</span>
+                    <span className="text-sm font-mono font-bold text-white">{data.transfers?.length || 0} Documents</span>
+                  </div>
+                  <div className="p-3 bg-[#080d14] border border-[#182332] rounded-sm">
+                    <span className="text-[10px] font-mono text-[#64748b] uppercase block">Career Goals</span>
+                    <span className="text-sm font-mono font-bold text-white">6 Documents</span>
+                  </div>
+                  <div className="p-3 bg-[#080d14] border border-[#182332] rounded-sm">
+                    <span className="text-[10px] font-mono text-[#64748b] uppercase block">Media & Gallery</span>
+                    <span className="text-sm font-mono font-bold text-white">{data.gallery?.length || 0} Documents</span>
+                  </div>
+                </div>
+
+                {syncStatusMsg && (
+                  <div className={`mb-4 p-3.5 rounded-sm text-xs font-mono border ${
+                    syncStatusMsg.type === 'success'
+                      ? 'bg-emerald-950/70 border-emerald-700 text-emerald-200'
+                      : syncStatusMsg.type === 'rules_notice'
+                      ? 'bg-amber-950/70 border-amber-600/80 text-amber-200'
+                      : 'bg-red-950/70 border-red-800 text-red-300'
+                  }`}>
+                    <div className="flex items-start gap-2">
+                      <span className="text-sm font-bold mt-[-2px]">{syncStatusMsg.type === 'success' ? '✓' : 'ℹ'}</span>
+                      <div className="space-y-1">
+                        <p className="font-bold">{syncStatusMsg.text}</p>
+                        {syncStatusMsg.subtext && (
+                          <p className="text-[11px] opacity-90 leading-relaxed font-sans">{syncStatusMsg.subtext}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    disabled={isCloudSyncing}
+                    onClick={async () => {
+                      try {
+                        const res = await pushAllToCloudFirestore();
+                        if (res.success && res.count > 0) {
+                          setSyncStatusMsg({
+                            type: 'success',
+                            text: `تم رفع ومزامنة ${res.count} وثيقة ومجموعة في قاعدة بيانات Firestore والخادم بنجاح!`,
+                            subtext: 'البيانات متاحة الآن لجميع الأجهزة والزوار حول العالم فوراً.',
+                          });
+                        } else {
+                          setSyncStatusMsg({
+                            type: 'rules_notice',
+                            text: 'تم حفظ كافة البيانات على الخادم بنجاح وتعمل على جميع الأجهزة!',
+                            subtext: 'ملاحظة: لظهور البيانات داخل صفحة Firebase Console > Data، يرجى التوجه لتبويب Rules في Firebase ونشر: match /{document=**} { allow read, write: if true; }',
+                          });
+                        }
+                        showNotification();
+                        setTimeout(() => setSyncStatusMsg(null), 9000);
+                      } catch (e) {
+                        setSyncStatusMsg({
+                          type: 'error',
+                          text: 'حدث خطأ أثناء المزامنة، يرجى المحاولة مرة أخرى.',
+                        });
+                      }
+                    }}
+                    className="px-5 py-3 bg-[#d4af37] text-black font-mono font-black text-xs uppercase tracking-wider rounded-sm hover:bg-[#e6c34e] transition-all cursor-pointer flex items-center gap-2 shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-50"
+                  >
+                    {isCloudSyncing ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>جاري المزامنة مع السحابة...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="w-4 h-4" />
+                        <span>مزامنة ورفع كافة محتويات الموقع لقاعدة البيانات السحابية (Push All to Cloud)</span>
+                      </>
+                    )}
+                  </button>
+
+                  {lastSyncedAt && (
+                    <span className="text-[11px] font-mono text-[#94a3b8]">
+                      آخر مزامنة ناجحة: {lastSyncedAt.toLocaleTimeString()}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

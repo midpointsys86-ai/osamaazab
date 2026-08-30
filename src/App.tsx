@@ -12,6 +12,7 @@ import { TransfersShowcase } from './components/TransfersShowcase';
 import { RepresentedPlayersSection } from './components/RepresentedPlayersSection';
 import { Footer } from './components/Footer';
 import { AdminPortal } from './components/AdminPortal';
+import { SignaturePreloader } from './components/SignaturePreloader';
 import { ArrowUp } from 'lucide-react';
 
 export default function App() {
@@ -55,6 +56,9 @@ export default function App() {
 
   return (
     <CMSProvider>
+      {/* Signature Animated Luxury Preloader (Loads all assets, decodes images & fonts) */}
+      <SignaturePreloader />
+
       {isAdminRoute ? (
         /* Dedicated, Password-Protected Admin Dashboard (Accessible only via /admin or /#admin) */
         <AdminPortal />

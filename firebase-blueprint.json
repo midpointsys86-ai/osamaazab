@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Full configuration data for Osama Azab's official portfolio and football agency portal",
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "description": "Player and Agent profile details"
+        },
+        "heroStats": {
+          "type": "array",
+          "description": "Key milestone statistics displayed on hero"
+        },
+        "aboutHeadline": {
+          "type": "string",
+          "description": "Headline for about section"
+        },
+        "aboutText": {
+          "type": "array",
+          "description": "Paragraphs for about section"
+        },
+        "careerClubs": {
+          "type": "array",
+          "description": "List of career clubs played for"
+        },
+        "legacyStats": {
+          "type": "array",
+          "description": "Career milestone achievements"
+        },
+        "services": {
+          "type": "array",
+          "description": "Agency services offered"
+        },
+        "transfers": {
+          "type": "array",
+          "description": "Showcase of negotiated player transfers"
+        },
+        "players": {
+          "type": "array",
+          "description": "Represented players roster"
+        },
+        "gallery": {
+          "type": "array",
+          "description": "Career and agency photo gallery items"
+        },
+        "contact": {
+          "type": "object",
+          "description": "Contact info and social media handles"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last modification"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/site_settings/{configId}": {
+      "schema": "SiteConfig",
+      "description": "Global portfolio and CMS content settings document"
+    }
+  }
+}

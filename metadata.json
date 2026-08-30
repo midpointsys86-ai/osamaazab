@@ -1,0 +1,8 @@
+{
+  "name": "Remix Osama Azab - Football Agent \u0026 Legacy",
+  "description": "Official personal football portfolio and representation agency platform for Osama Azab, former professional footballer and premier football agent.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
